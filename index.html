@@ -224,6 +224,8 @@ input[type=range]{flex:1;accent-color:var(--acc);min-height:30px}
 .modal .msg{color:var(--mute);font-size:14px;margin:4px 0 12px}
 .modal img{max-width:100%;display:block;border:1px solid var(--line);border-radius:8px;margin-bottom:14px}
 .modal .row{justify-content:flex-end}
+.modal .btn.danger{background:#d6404a;border-color:#d6404a;color:#fff;font-weight:600}
+#saveStat.ok::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#3bb273;margin-right:6px;vertical-align:1px}
 @media(max-width:820px){
   .app{display:flex;flex-direction:column;height:auto;min-height:100%}
   .phead,.tabs,.pbody{border-right:0}
@@ -233,7 +235,7 @@ input[type=range]{flex:1;accent-color:var(--acc);min-height:30px}
   .pbody{order:4;overflow:visible;padding:2px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
   .fmt{padding:8px 12px;gap:6px}
   .canvas{padding:14px 12px 16px}
-  .phead h1 small{display:none}
+  .phead h1 small{font-size:12px}
 }
 </style>
 </head>
@@ -241,7 +243,8 @@ input[type=range]{flex:1;accent-color:var(--acc);min-height:30px}
 
 <div class="app">
 <header class="phead">
-  <h1>페어 신청서 메이커</h1>
+  <h1>페어 신청서 메이커<small id="saveStat">작성 내용은 이 브라우저에 자동 저장돼요</small></h1>
+  <button class="btn" id="resetBtn" title="처음부터 새로 쓰기">새로</button>
   <button class="btn pri" id="exp">PNG 저장</button>
 </header>
 
@@ -905,6 +908,65 @@ $('#exp').onclick=async()=>{
 };
 
 setRatio(3,4);drawRel();fit();
+
+/* autosave: the whole draft (images included) is kept in this browser's IndexedDB,
+   so a refresh or a new version of the page brings it back */
+{
+const KEY='draft';let restored=false,timer=null;
+const openDB=()=>new Promise((res,rej)=>{const r=indexedDB.open('pair-form-maker',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function idb(mode,fn){const db=await openDB();return new Promise((res,rej)=>{const tx=db.transaction('kv',mode),st=tx.objectStore('kv'),rq=fn(st);tx.oncomplete=()=>res(rq?.result);tx.onerror=()=>rej(tx.error)})}
+const val=id=>$(id)?.value;
+function snapshot(){
+  return {v:1,at:Date.now(),
+    S:{ratio:S.ratio,slots:S.slots,heads:S.heads,headsOn:S.headsOn,headN:S.headN,rel:S.rel,relPos:S.relPos,objs:S.objs,pal:S.pal,kind:S.kind},
+    info,genre:val('#genreIn'),
+    texts:tEls.map(el=>({html:el.isContentEditable?el.innerHTML:null,style:el.getAttribute('style')||''})),
+    colors:{bg:val('#bg'),slotBg:val('#slotBg'),cL:val('#cL'),cR:val('#cR'),rad:val('#rad')}};
+}
+const stat=$('#saveStat');
+async function save(){
+  if(!restored)return;
+  try{await idb('readwrite',st=>st.put(snapshot(),KEY));const t=new Date();stat.textContent=`자동 저장됨 · ${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')}`;stat.classList.add('ok')}
+  catch(e){stat.textContent='자동 저장을 할 수 없는 환경이에요';stat.classList.remove('ok')}
+}
+const later=()=>{if(!restored)return;clearTimeout(timer);timer=setTimeout(save,700)};
+const fire=(el,type='input')=>el&&el.dispatchEvent(new Event(type,{bubbles:true}));
+function apply(d){
+  const D=d.S||{};
+  const tryy=f=>{try{f()}catch(e){console.warn(e)}};
+  tryy(()=>{if(D.ratio){$('#rw').value=D.ratio[0];$('#rh').value=D.ratio[1]}
+    if(D.slots)S.slots=D.slots;if(D.heads)S.heads=D.heads;
+    S.headsOn=!!D.headsOn;S.headN=D.headN||3;$('#headSw').setAttribute('aria-checked',S.headsOn);
+    $$('#headN button').forEach(b=>b.classList.toggle('on',+b.dataset.n===S.headN));
+    setRatio(...(D.ratio||[3,4]))});
+  tryy(()=>{if(D.rel)S.rel=D.rel;if(D.relPos){S.relPos=D.relPos;$$('[data-rp]').forEach(b=>b.classList.toggle('on',b.dataset.rp===D.relPos))}drawRel()});
+  tryy(()=>{if(D.objs){S.objs=D.objs;objId=Math.max(0,...D.objs.map(o=>+o.id||0))}S.sel=null;drawObjs()});
+  tryy(()=>{if(D.pal)D.pal.forEach((P,c)=>{S.pal[c]=P;$(`#pe${c} .pe-hex`).setAttribute('aria-checked',!!P.hex);drawPalEd(c);drawPal(c)})});
+  tryy(()=>{(d.info||[]).forEach((o,c)=>Object.entries(o||{}).forEach(([f,v])=>{const inp=$(`.kv[data-c="${c}"] [data-f="${f}"]`);if(inp){inp.value=v;fire(inp)}}))});
+  tryy(()=>{if(D.kind)$(`#kind button[data-kind="${D.kind}"]`)?.click();const g=$('#genreIn');g.value=d.genre||'';fire(g)});
+  tryy(()=>{(d.texts||[]).forEach((t,k)=>{const el=tEls[k];if(!el||!t)return;if(t.html!=null&&el.isContentEditable){el.innerHTML=t.html;fire(el)}if(t.style)el.setAttribute('style',t.style)})});
+  tryy(()=>{const c=d.colors||{};[['#bg',c.bg],['#slotBg',c.slotBg],['#cL',c.cL],['#cR',c.cR],['#rad',c.rad]].forEach(([id,v])=>{if(v!=null&&$(id)){$(id).value=v;fire($(id))}});
+    $('#radV')&&($('#radV').textContent=$('#rad').value+'px')});
+  drawHc();fitPills();fit();
+}
+(async()=>{
+  try{const d=await idb('readonly',st=>st.get(KEY));if(d&&d.v===1){apply(d);const t=new Date(d.at);stat.textContent=`이어서 작성 중 · ${t.getMonth()+1}/${t.getDate()} ${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')} 저장본`;stat.classList.add('ok')}}
+  catch(e){stat.textContent='이 브라우저에서는 자동 저장이 꺼져 있어요'}
+  restored=true;
+})();
+new MutationObserver(later).observe(sheet,{subtree:true,childList:true,attributes:true,characterData:true,attributeFilter:['style','class','src']});
+['input','change'].forEach(t=>document.addEventListener(t,later,true));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save()});
+
+/* start over */
+$('#resetBtn').onclick=()=>{
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML='<div class="box" style="width:min(420px,100%)"><h3>처음부터 새로 쓸까요?</h3><p class="msg">지금까지 넣은 사진과 글이 모두 지워지고 되돌릴 수 없어요.</p><div class="row"><button class="btn cl">취소</button><button class="btn danger go">모두 지우기</button></div></div>';
+  m.querySelector('.cl').onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()};
+  m.querySelector('.go').onclick=async()=>{restored=false;clearTimeout(timer);try{await idb('readwrite',st=>st.delete(KEY))}catch(e){}location.reload()};
+  document.body.append(m);
+};
+}
 }
 </script>
 
