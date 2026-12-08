@@ -93,6 +93,31 @@ input[type=range]{flex:1;accent-color:var(--acc);min-height:30px}
 .err{display:block;color:#e0464b;font-size:13px;font-weight:500;margin-top:6px}
 #genreBox{padding-bottom:2px}
 .tf.char{border-top:1px solid var(--line);padding-top:14px}
+.pe{margin-top:14px;padding:12px;border-radius:12px;background:var(--side);border:1px solid var(--line)}
+.pe .tl{justify-content:space-between}
+.pe+.tf,.pe+.tf.char{margin-top:18px}
+.pe-list{display:flex;flex-direction:column;gap:8px;margin:8px 0 10px}
+.pe-row{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:6px;align-items:center}
+.pe-row input[type=text]{width:100%;font:16px/1.4 var(--sans);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-height:38px}
+.pe-row input[type=text]:focus{outline:2px solid var(--acc);outline-offset:-1px;border-color:transparent}
+.pe-row .ic{width:38px;height:38px}
+.pe-row .pdel{color:var(--mute);font-size:18px}
+.pe-empty{font-size:13px;color:var(--mute);margin:6px 0 10px}
+.pe-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pe-foot label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+/* eyedropper */
+.eyem .box{width:min(760px,100%)}
+.eyesrc{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin}
+.eyesrc button{flex:none;width:56px;height:56px;border-radius:10px;border:2px solid var(--line);background:var(--side) center/cover no-repeat;cursor:pointer;padding:0}
+.eyesrc button.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+.eyestage{position:relative;display:flex;justify-content:center;align-items:center;min-height:200px;margin:10px 0 14px;border-radius:12px;background:repeating-conic-gradient(light-dark(#eceaf2,#2a2830) 0 25%,transparent 0 50%) 0 0/18px 18px;overflow:hidden}
+.eyestage canvas.pic{display:block;max-width:100%;max-height:min(56vh,520px);cursor:crosshair;touch-action:none}
+.eyestage .empty{color:var(--mute);font-size:14px;text-align:center;padding:24px}
+.loupe{position:absolute;width:112px;height:112px;border-radius:50%;border:3px solid #fff;box-shadow:0 3px 12px #0006;pointer-events:none}
+.eyebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.eyebar .now{width:42px;height:42px;border-radius:11px;box-shadow:inset 0 0 0 1px #0002;flex:none}
+.eyebar code{font:600 15px/1 var(--sans);letter-spacing:.02em;min-width:76px}
+.eyebar .sp{flex:1}
 .tip{width:20px;height:20px;padding:0;border-radius:50%;border:1.5px solid var(--acc);background:var(--acc-soft);color:var(--acc-ink);font:700 12px/1 var(--sans);display:grid;place-items:center;cursor:pointer}
 .tipbox{display:none;position:absolute;left:0;right:0;top:26px;z-index:5;background:var(--ink);color:var(--panel);font-size:13px;font-weight:400;line-height:1.5;padding:10px 12px;border-radius:10px;box-shadow:0 6px 18px #0003}
 .tipw:hover .tipbox,.tipw.open .tipbox{display:block}
@@ -138,6 +163,11 @@ input[type=range]{flex:1;accent-color:var(--acc);min-height:30px}
 .ph small{font-size:14px;color:#9a84ec}
 .info{font:600 21px/1.45 var(--sans);letter-spacing:-.01em;text-align:center}
 .feat{font:400 17px/1.65 var(--sans);letter-spacing:-.01em;text-align:center}
+.pal{width:0;min-width:100%;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:14px 10px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:6px;width:78px}
+.sw i{display:block;width:50px;height:50px;border-radius:13px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.sw b{font:500 14px/1.3 var(--sans);color:#555;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+.sw small{font:500 12px/1 var(--sans);color:#9a96a3;letter-spacing:.02em}
 .midcol{display:flex;flex-direction:column;justify-content:center;gap:26px}
 .mid{font:500 22px/1.55 var(--sans);letter-spacing:-.01em;text-align:center}
 .hc{display:flex;flex-direction:column;align-items:center;gap:10px;font-weight:600}
@@ -316,6 +346,7 @@ input[type=range]{flex:1;accent-color:var(--acc);min-height:30px}
             <div class="slotrow"><div class="heads" data-h="0" hidden></div><div class="slot" data-i="0"><span class="ph"><svg viewBox="0 0 48 48" width="46" height="46" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="9" width="36" height="30" rx="6"/><circle cx="17" cy="19" r="3.5"/><path d="M8 35l10-10 7 7 5-5 10 10"/></svg><b>클릭해서 사진 넣기</b><small>또는 이미지를 끌어다 놓기</small></span></div></div>
             <div class="t info" tabindex="0" data-n="왼쪽 캐릭터 정보" data-c="0"></div>
             <div class="t feat" contenteditable data-n="왼쪽 특징" data-d="캐릭터의 특징" data-tip="문장보다 키워드로 적으면 한눈에 읽기 쉬워요. 예를 들어 ‘오른쪽 볼에 점이 있어요’보다 ‘오른쪽 볼 점 1개’처럼 적어 주세요."></div>
+            <div class="pal" data-p="0" hidden></div>
           </div>
           <div class="midcol" id="midcol">
             <div class="hc" id="hc" hidden></div>
@@ -325,6 +356,7 @@ input[type=range]{flex:1;accent-color:var(--acc);min-height:30px}
             <div class="slotrow"><div class="slot" data-i="1"><span class="ph"><svg viewBox="0 0 48 48" width="46" height="46" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="9" width="36" height="30" rx="6"/><circle cx="17" cy="19" r="3.5"/><path d="M8 35l10-10 7 7 5-5 10 10"/></svg><b>클릭해서 사진 넣기</b><small>또는 이미지를 끌어다 놓기</small></span></div><div class="heads" data-h="1" hidden></div></div>
             <div class="t info" tabindex="0" data-n="오른쪽 캐릭터 정보" data-c="1"></div>
             <div class="t feat" contenteditable data-n="오른쪽 특징" data-d="캐릭터의 특징" data-tip="문장보다 키워드로 적으면 한눈에 읽기 쉬워요. 예를 들어 ‘오른쪽 볼에 점이 있어요’보다 ‘오른쪽 볼 점 1개’처럼 적어 주세요."></div>
+            <div class="pal" data-p="1" hidden></div>
           </div>
         </div>
         <div class="relrow" id="relrow"></div>
@@ -698,6 +730,103 @@ tEls.forEach((el,k)=>{
   el.addEventListener('input',()=>{ta.value=el.innerText.replace(/\n$/,'');fitTa()});
   requestAnimationFrame(fitTa);
 });
+
+/* colour palettes, one per character, any number of colours */
+S.pal=[{list:[],hex:false},{list:[],hex:false}];
+const EYE_SVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5l5 5M17 7l2.3-2.3a1.8 1.8 0 0 0-2.5-2.5L14.5 4.5"/><path d="M15.5 8.5L7 17l-3 1 1-3 8.5-8.5"/></svg>';
+function drawPal(c){
+  const box=document.querySelector(`.pal[data-p="${c}"]`),P=S.pal[c];
+  box.innerHTML='';box.hidden=!P.list.length;
+  P.list.forEach(it=>{
+    const sw=document.createElement('div');sw.className='sw';
+    const i=document.createElement('i');i.style.background=it.c;sw.append(i);
+    if(it.n.trim()){const b=document.createElement('b');b.textContent=it.n.trim();sw.append(b)}
+    if(P.hex){const sm=document.createElement('small');sm.textContent=it.c.toUpperCase();sw.append(sm)}
+    box.append(sw);
+  });
+  fit();
+}
+function drawPalEd(c){
+  const ed=$(`#pe${c}`),P=S.pal[c],list=ed.querySelector('.pe-list');
+  list.innerHTML=P.list.length?P.list.map((it,k)=>`<div class="pe-row" data-k="${k}"><input type="color" value="${it.c}" aria-label="색 ${k+1}"><button type="button" class="ic eye" aria-label="스포이드로 색 고르기" title="스포이드">${EYE_SVG}</button><input type="text" value="${escA(it.n)}" placeholder="설명 (예: 머리, 눈)" autocomplete="off" aria-label="색 ${k+1} 설명"><button type="button" class="ic pdel" aria-label="색 ${k+1} 삭제">×</button></div>`).join('')
+    :'<p class="pe-empty">아직 색이 없어요. 색을 추가해 보세요.</p>';
+  list.querySelectorAll('.pe-row').forEach(row=>{
+    const it=P.list[+row.dataset.k],col=row.querySelector('input[type=color]');
+    col.oninput=()=>{it.c=col.value;drawPal(c)};
+    row.querySelector('input[type=text]').oninput=e=>{it.n=e.target.value;drawPal(c)};
+    row.querySelector('.eye').onclick=()=>openEye(hex=>{it.c=hex;col.value=hex;drawPal(c)},it.c,c);
+    row.querySelector('.pdel').onclick=()=>{P.list.splice(+row.dataset.k,1);drawPalEd(c);drawPal(c)};
+  });
+}
+[0,1].forEach(c=>{
+  const feat=tEls[c?6:3],lab=$(`[data-tf="${tEls.indexOf(feat)}"]`).parentElement;
+  const ed=document.createElement('div');ed.className='pe';ed.id='pe'+c;
+  ed.innerHTML=`<span class="tl">${c?'오른쪽':'왼쪽'} 컬러 팔레트</span><span class="td">스포이드로 캐릭터 사진에서 바로 색을 뽑을 수 있어요</span><div class="pe-list"></div>
+    <div class="pe-foot"><button type="button" class="btn ghost sm pe-add">+ 색 추가</button><label>색상 코드 표시 <button type="button" class="switch pe-hex" role="switch" aria-checked="false" aria-label="색상 코드 표시"></button></label></div>`;
+  lab.after(ed);
+  ed.querySelector('.pe-add').onclick=()=>{
+    const last=S.pal[c].list.at(-1);S.pal[c].list.push({c:last?last.c:'#d9d2f0',n:''});
+    drawPalEd(c);drawPal(c);
+    const rows=ed.querySelectorAll('.pe-row');rows[rows.length-1]?.querySelector('input[type=text]').focus();
+  };
+  const sw=ed.querySelector('.pe-hex');
+  sw.onclick=()=>{S.pal[c].hex=!S.pal[c].hex;sw.setAttribute('aria-checked',S.pal[c].hex);drawPal(c)};
+  drawPalEd(c);
+});
+
+/* eyedropper: pick a colour from any image already in the sheet */
+function eyeSources(c){
+  const out=[],seen=new Set(),add=(src,lab)=>{if(src&&!seen.has(src)){seen.add(src);out.push({src,lab})}};
+  const forChar=k=>{add(S.slots[k]?.src,'캐릭터 사진');S.heads[k].forEach((d,i)=>add(d?.src,'두상 '+(i+1)))};
+  forChar(c);forChar(1-c);
+  S.rel.forEach((r,i)=>add(r.src,'관계성 '+(i+1)));
+  S.objs.forEach(o=>add(o.src,o.type==='box'?'네모 칸':'스티커'));
+  return out;
+}
+const hex2=v=>v.toString(16).padStart(2,'0');
+function openEye(onPick,initial,c){
+  const srcs=eyeSources(c);let chosen=initial||'#ffffff';
+  const m=document.createElement('div');m.className='modal eyem';
+  m.innerHTML=`<div class="box" role="dialog" aria-label="스포이드"><h3>스포이드</h3><p class="msg">${srcs.length?'이미지에서 원하는 곳을 누르거나 끌어서 색을 골라요.':'아직 이미지가 없어요.'}</p>
+    <div class="eyesrc"${srcs.length>1?'':' hidden'}>${srcs.map((x,i)=>`<button type="button" data-i="${i}" title="${x.lab}" aria-label="${x.lab}" style="background-image:url(${x.src})"></button>`).join('')}</div>
+    <div class="eyestage">${srcs.length?'<canvas class="pic"></canvas><canvas class="loupe" width="112" height="112" hidden></canvas>':'<p class="empty">캐릭터 사진이나 이미지를 먼저 넣으면<br>그 안에서 색을 고를 수 있어요.</p>'}</div>
+    <div class="eyebar"><span class="now"></span><code></code><span class="sp"></span>${window.EyeDropper?'<button type="button" class="btn sm scr">화면에서 고르기</button>':''}<button type="button" class="btn cl">취소</button><button type="button" class="btn pri ok">이 색 쓰기</button></div></div>`;
+  document.body.append(m);
+  const now=m.querySelector('.now'),code=m.querySelector('code');
+  const show=v=>{now.style.background=v;code.textContent=v.toUpperCase()};
+  show(chosen);
+  const close=()=>{m.remove();document.removeEventListener('keydown',esc)};
+  const esc=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',esc);
+  m.querySelector('.cl').onclick=close;m.onclick=e=>{if(e.target===m)close()};
+  m.querySelector('.ok').onclick=()=>{onPick(chosen);close()};
+  m.querySelector('.scr')?.addEventListener('click',async()=>{try{const r=await new EyeDropper().open();chosen=r.sRGBHex.length===7?r.sRGBHex:chosen;show(chosen)}catch(e){}});
+  if(!srcs.length)return;
+  const pic=m.querySelector('.pic'),lp=m.querySelector('.loupe'),stage=m.querySelector('.eyestage');
+  const ctx=pic.getContext('2d',{willReadFrequently:true}),lctx=lp.getContext('2d');
+  const load=i=>{
+    m.querySelectorAll('.eyesrc button').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));
+    const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight));pic.width=Math.round(im.naturalWidth*k);pic.height=Math.round(im.naturalHeight*k);ctx.clearRect(0,0,pic.width,pic.height);ctx.drawImage(im,0,0,pic.width,pic.height)};im.src=srcs[i].src;
+  };
+  m.querySelectorAll('.eyesrc button').forEach(b=>b.onclick=()=>load(+b.dataset.i));
+  load(0);
+  const at=e=>{const r=pic.getBoundingClientRect();return {x:Math.floor((e.clientX-r.left)*pic.width/r.width),y:Math.floor((e.clientY-r.top)*pic.height/r.height),r}};
+  const sample=(x,y)=>{if(x<0||y<0||x>=pic.width||y>=pic.height)return null;const d=ctx.getImageData(x,y,1,1).data;if(d[3]<10)return null;return '#'+hex2(d[0])+hex2(d[1])+hex2(d[2])};
+  const loupe=(e,p,touch)=>{
+    const N=11,Z=112/N;lctx.imageSmoothingEnabled=false;lctx.fillStyle='#fff';lctx.fillRect(0,0,112,112);
+    lctx.drawImage(pic,p.x-5,p.y-5,N,N,0,0,112,112);
+    lctx.strokeStyle='#000';lctx.lineWidth=2;lctx.strokeRect(5*Z,5*Z,Z,Z);lctx.strokeStyle='#fff';lctx.lineWidth=1;lctx.strokeRect(5*Z-1.5,5*Z-1.5,Z+3,Z+3);
+    const sr=stage.getBoundingClientRect();let L=e.clientX-sr.left-56,T=e.clientY-sr.top-(touch?150:130);
+    if(T<4)T=e.clientY-sr.top+(touch?40:24);L=Math.max(4,Math.min(sr.width-116,L));
+    lp.style.left=L+'px';lp.style.top=T+'px';lp.hidden=false;
+  };
+  let down=false;
+  pic.addEventListener('pointerdown',e=>{down=true;pic.setPointerCapture(e.pointerId);const p=at(e),v=sample(p.x,p.y);if(v){chosen=v;show(v)}loupe(e,p,e.pointerType!=='mouse');e.preventDefault()});
+  pic.addEventListener('pointermove',e=>{const p=at(e),v=sample(p.x,p.y);if(down&&v)chosen=v;show(v||chosen);loupe(e,p,e.pointerType!=='mouse')});
+  const end=e=>{down=false;show(chosen);if(e.pointerType!=='mouse')lp.hidden=true};
+  pic.addEventListener('pointerup',end);pic.addEventListener('pointercancel',end);
+  pic.addEventListener('pointerleave',()=>{if(!down){lp.hidden=true;show(chosen)}});
+  pic.addEventListener('dblclick',()=>{onPick(chosen);close()});
+}
 
 /* colour: whole box, or only the dragged part */
 document.addEventListener('selectionchange',()=>{
