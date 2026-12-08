@@ -96,6 +96,7 @@ input[type=range]{flex:1;accent-color:var(--acc);min-height:30px}
 .pe{margin-top:14px;padding:12px;border-radius:12px;background:var(--side);border:1px solid var(--line)}
 .pe .tl{justify-content:space-between}
 .pe+.tf,.pe+.tf.char{margin-top:18px}
+.side .pal{margin-top:-2px}
 .pe-list{display:flex;flex-direction:column;gap:8px;margin:8px 0 10px}
 .pe-row{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:6px;align-items:center}
 .pe-row input[type=text]{width:100%;font:16px/1.4 var(--sans);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-height:38px}
@@ -344,9 +345,9 @@ input[type=range]{flex:1;accent-color:var(--acc);min-height:30px}
         <div class="grid">
           <div class="side">
             <div class="slotrow"><div class="heads" data-h="0" hidden></div><div class="slot" data-i="0"><span class="ph"><svg viewBox="0 0 48 48" width="46" height="46" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="9" width="36" height="30" rx="6"/><circle cx="17" cy="19" r="3.5"/><path d="M8 35l10-10 7 7 5-5 10 10"/></svg><b>클릭해서 사진 넣기</b><small>또는 이미지를 끌어다 놓기</small></span></div></div>
+            <div class="pal" data-p="0" hidden></div>
             <div class="t info" tabindex="0" data-n="왼쪽 캐릭터 정보" data-c="0"></div>
             <div class="t feat" contenteditable data-n="왼쪽 특징" data-d="캐릭터의 특징" data-tip="문장보다 키워드로 적으면 한눈에 읽기 쉬워요. 예를 들어 ‘오른쪽 볼에 점이 있어요’보다 ‘오른쪽 볼 점 1개’처럼 적어 주세요."></div>
-            <div class="pal" data-p="0" hidden></div>
           </div>
           <div class="midcol" id="midcol">
             <div class="hc" id="hc" hidden></div>
@@ -354,9 +355,9 @@ input[type=range]{flex:1;accent-color:var(--acc);min-height:30px}
           </div>
           <div class="side">
             <div class="slotrow"><div class="slot" data-i="1"><span class="ph"><svg viewBox="0 0 48 48" width="46" height="46" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="9" width="36" height="30" rx="6"/><circle cx="17" cy="19" r="3.5"/><path d="M8 35l10-10 7 7 5-5 10 10"/></svg><b>클릭해서 사진 넣기</b><small>또는 이미지를 끌어다 놓기</small></span></div><div class="heads" data-h="1" hidden></div></div>
+            <div class="pal" data-p="1" hidden></div>
             <div class="t info" tabindex="0" data-n="오른쪽 캐릭터 정보" data-c="1"></div>
             <div class="t feat" contenteditable data-n="오른쪽 특징" data-d="캐릭터의 특징" data-tip="문장보다 키워드로 적으면 한눈에 읽기 쉬워요. 예를 들어 ‘오른쪽 볼에 점이 있어요’보다 ‘오른쪽 볼 점 1개’처럼 적어 주세요."></div>
-            <div class="pal" data-p="1" hidden></div>
           </div>
         </div>
         <div class="relrow" id="relrow"></div>
@@ -759,9 +760,9 @@ function drawPalEd(c){
   });
 }
 [0,1].forEach(c=>{
-  const feat=tEls[c?6:3],lab=$(`[data-tf="${tEls.indexOf(feat)}"]`).parentElement;
+  const lab=$(`.kv[data-c="${c}"]`).closest('.tf');
   const ed=document.createElement('div');ed.className='pe';ed.id='pe'+c;
-  ed.innerHTML=`<span class="tl">${c?'오른쪽':'왼쪽'} 컬러 팔레트</span><span class="td">스포이드로 캐릭터 사진에서 바로 색을 뽑을 수 있어요</span><div class="pe-list"></div>
+  ed.innerHTML=`<span class="tl">${c?'오른쪽':'왼쪽'} 컬러 팔레트</span><span class="td">사진 바로 아래에 들어가요. 스포이드로 캐릭터 사진에서 바로 색을 뽑을 수 있어요</span><div class="pe-list"></div>
     <div class="pe-foot"><button type="button" class="btn ghost sm pe-add">+ 색 추가</button><label>색상 코드 표시 <button type="button" class="switch pe-hex" role="switch" aria-checked="false" aria-label="색상 코드 표시"></button></label></div>`;
   lab.after(ed);
   ed.querySelector('.pe-add').onclick=()=>{
