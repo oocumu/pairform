@@ -224,7 +224,7 @@ input[type=range]{flex:1;accent-color:var(--acc);min-height:30px}
 .hd.has:hover .hx{display:block}
 .exporting .t,.exporting .t.cur,.exporting .t:empty{box-shadow:none}
 .exporting .ph{display:none}
-.exporting .slot:not(.has){border-color:transparent}
+.exporting .slot:not(.has){border-color:transparent;background-color:transparent}
 .exporting .hd:not(.has){border-color:transparent;background-color:transparent;color:transparent}
 .exporting .hx,.exporting .rs{display:none!important}
 .exporting .ob{outline:none!important}
@@ -551,7 +551,7 @@ function openCropper(src,init,onDone,pickNew){
     const s=base*z,side=F/s,sx=cx*im.naturalWidth-side/2,sy=cy*im.naturalHeight-side/2,n=Math.max(1,Math.round(side));
     const c=document.createElement('canvas');c.width=c.height=n;
     const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(im,sx,sy,side,side,0,0,n,n);
-    const w=Math.min(1000,n),out=w<n?resampleTo(c,w,w):c.toDataURL('image/png');
+    const w=Math.min(1600,n),out=w<n?resampleTo(c,w,w):c.toDataURL('image/png');
     onDone({src:out,w},{z,cx,cy},orig);close();
   };
   load(src);
@@ -705,7 +705,7 @@ function objCard(){
   }
 }
 /* panel controls restyle the selected object in place, so text being written is kept */
-function restyle(){const o=objById(S.sel);if(!o)return;const bx=document.querySelector(`.ob[data-o="${o.id}"] .bx`);if(bx)bx.setAttribute('style',bxStyle(o));objCard()}
+function restyle(id=S.sel){const o=objById(id);if(!o)return;const bx=document.querySelector(`.ob[data-o="${o.id}"] .bx`);if(bx)bx.setAttribute('style',bxStyle(o));objCard()}
 const setO=(k,v)=>{const o=objById(S.sel);if(o){o[k]=v;restyle()}};
 $('#oFill').oninput=e=>setO('fill',e.target.value);
 $('#oFillNone').onclick=()=>{const o=objById(S.sel);if(o)setO('fill',o.fill?'':'#ffffff')};
@@ -714,7 +714,7 @@ $('#oBw').oninput=e=>setO('bw',+e.target.value);
 $('#oRad').oninput=e=>setO('rad',+e.target.value);
 $$('#oVal button').forEach(b=>b.onclick=()=>setO('val',b.dataset.v));
 $$('#oFit button').forEach(b=>b.onclick=()=>setO('fit',b.dataset.fit));
-$('#oImg').onclick=()=>{const id=S.sel;pick(false,([d])=>{const o=objById(id);if(o){o.src=d.src;restyle()}})};
+$('#oImg').onclick=()=>{const id=S.sel;pick(false,([d])=>{const o=objById(id);if(o){o.src=d.src;restyle(id)}})};
 $('#oImgDel').onclick=()=>setO('src','');
 $('#oFront').onclick=()=>{const o=objById(S.sel);if(!o)return;S.objs=S.objs.filter(x=>x!==o).concat(o);drawObjs()};
 $('#oBack').onclick=()=>{const o=objById(S.sel);if(!o)return;S.objs=[o].concat(S.objs.filter(x=>x!==o));drawObjs()};
@@ -992,13 +992,23 @@ const urlOf=bg=>{const m=/url\(["']?(.*?)["']?\)/.exec(bg||'');return m?m[1]:''}
 const fitSize=(iw,ih,W,H,mode)=>{const k=(mode==='contain'?Math.min:Math.max)(W/iw,H/ih);return [iw*k,ih*k]};
 async function sharpenClone(doc){
   const S2=EXPORT_SCALE,jobs=[];
+  /* html2canvas paints CSS background images at 1x and then stretches them by the export
+     scale, which is what blurred photos and head shots. Each background picture is turned
+     into a real <img> (drawn at full resolution) clipped by its rounded box. */
   const swapBg=(el,mode,sizeFromStyle)=>jobs.push((async()=>{
     const src=urlOf(el.style.backgroundImage);if(!src)return;
-    const im=await loadImage(src),W=el.clientWidth,H=el.clientHeight;
-    let dw,dh;
-    if(sizeFromStyle){[dw,dh]=el.style.backgroundSize.split(' ').map(parseFloat)}
-    else{[dw,dh]=fitSize(im.naturalWidth,im.naturalHeight,W,H,mode);el.style.backgroundSize=`${dw}px ${dh}px`;el.style.backgroundPosition=`${(W-dw)/2}px ${(H-dh)/2}px`}
-    if(dw*S2<im.naturalWidth)el.style.backgroundImage=`url(${resampleTo(im,dw*S2,dh*S2)})`;
+    const im=await loadImage(src),W=el.clientWidth,H=el.clientHeight,cs=getComputedStyle(el);
+    let dw,dh,x,y;
+    if(sizeFromStyle){[dw,dh]=el.style.backgroundSize.split(' ').map(parseFloat);[x,y]=el.style.backgroundPosition.split(' ').map(parseFloat)}
+    else{[dw,dh]=fitSize(im.naturalWidth,im.naturalHeight,W,H,mode);x=(W-dw)/2;y=(H-dh)/2}
+    const pic=doc.createElement('img');
+    pic.src=dw*S2<im.naturalWidth?resampleTo(im,dw*S2,dh*S2):src;
+    pic.style.cssText=`position:absolute;left:${x}px;top:${y}px;width:${dw}px;height:${dh}px;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;pointer-events:none;z-index:0`;
+    el.style.backgroundImage='none';el.style.overflow='hidden';
+    if(cs.position==='static')el.style.position='relative';
+    /* text inside a box stays above its picture */
+    [...el.children].forEach(ch=>{if(getComputedStyle(ch).position==='static')ch.style.position='relative';ch.style.zIndex='1'});
+    el.prepend(pic);
   })());
   const swapImg=img=>jobs.push((async()=>{
     const im=await loadImage(img.src),w=img.clientWidth,h=img.clientHeight;
@@ -1027,7 +1037,9 @@ $('#exp').onclick=async()=>{
   try{
     await document.fonts.ready;
     const W=sheet.offsetWidth,H=sheet.offsetHeight;
-    EXPORT_SCALE=Math.max(1.5,Math.min(3,Math.floor(Math.sqrt(16e6/(W*H))*4)/4));
+    /* as sharp as the device allows: iPhone/iPad canvases stop at about 16.7M pixels */
+    const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    EXPORT_SCALE=Math.max(1.5,Math.min(4,Math.floor(Math.sqrt((ios?16e6:36e6)/(W*H))*4)/4));
     const cv=await html2canvas(sheet,{scale:EXPORT_SCALE,backgroundColor:null,scrollX:0,scrollY:0,windowWidth:W+40,windowHeight:H+40,
       onclone:async doc=>{
         /* capture the sheet on its own, unscaled, at the top-left of the copy, so the
