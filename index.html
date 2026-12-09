@@ -166,7 +166,7 @@ input[type=range]{flex:1;accent-color:var(--acc);min-height:30px}
 .feat{font:400 17px/1.65 var(--sans);letter-spacing:-.01em;text-align:center}
 .pal{width:0;min-width:100%;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:14px 10px}
 .sw{display:flex;flex-direction:column;align-items:center;gap:6px;width:78px}
-.sw i{display:block;width:50px;height:50px;border-radius:13px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.sw i{display:block;width:50px;height:50px;border-radius:13px;border:1px solid rgba(0,0,0,.12);box-sizing:border-box}
 .sw b{font:500 14px/1.3 var(--sans);color:#555;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
 .sw small{font:500 12px/1 var(--sans);color:#9a96a3;letter-spacing:.02em}
 .midcol{display:flex;flex-direction:column;justify-content:center;gap:26px}
@@ -878,6 +878,54 @@ $('#bg').oninput=e=>sheet.style.background=e.target.value;
 $('#slotBg').oninput=e=>sheet.style.setProperty('--fill',e.target.value);
 $('#rad').oninput=e=>{sheet.style.setProperty('--rad',e.target.value+'px');$('#radV').textContent=e.target.value+'px'};
 
+/* export helpers: html2canvas draws every picture with a single drawImage, so a big photo
+   shrunk into a small box (head shots above all) comes out jagged. Before capture, each
+   picture in the cloned sheet is swapped for a copy resampled in halving steps to exactly
+   the pixel size it will occupy in the PNG. */
+const EXPORT_SCALE=2;
+const imgCache=new Map();
+function loadImage(src){
+  if(!imgCache.has(src))imgCache.set(src,new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src}));
+  return imgCache.get(src);
+}
+function resampleTo(im,tw,th){
+  tw=Math.max(1,Math.round(tw));th=Math.max(1,Math.round(th));
+  let src=im,w=im.naturalWidth,h=im.naturalHeight;
+  while(w/2>=tw&&h/2>=th){
+    w=Math.round(w/2);h=Math.round(h/2);
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(src,0,0,w,h);src=c;
+  }
+  const c=document.createElement('canvas');c.width=tw;c.height=th;
+  const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(src,0,0,tw,th);
+  return c.toDataURL('image/png');
+}
+const urlOf=bg=>{const m=/url\(["']?(.*?)["']?\)/.exec(bg||'');return m?m[1]:''};
+/* fit a picture of iw×ih into a W×H box the way CSS cover/contain does */
+const fitSize=(iw,ih,W,H,mode)=>{const k=(mode==='contain'?Math.min:Math.max)(W/iw,H/ih);return [iw*k,ih*k]};
+async function sharpenClone(doc){
+  const S2=EXPORT_SCALE,jobs=[];
+  const swapBg=(el,mode,sizeFromStyle)=>jobs.push((async()=>{
+    const src=urlOf(el.style.backgroundImage);if(!src)return;
+    const im=await loadImage(src),W=el.clientWidth,H=el.clientHeight;
+    let dw,dh;
+    if(sizeFromStyle){[dw,dh]=el.style.backgroundSize.split(' ').map(parseFloat)}
+    else{[dw,dh]=fitSize(im.naturalWidth,im.naturalHeight,W,H,mode);el.style.backgroundSize=`${dw}px ${dh}px`;el.style.backgroundPosition=`${(W-dw)/2}px ${(H-dh)/2}px`}
+    if(dw*S2<im.naturalWidth)el.style.backgroundImage=`url(${resampleTo(im,dw*S2,dh*S2)})`;
+  })());
+  const swapImg=img=>jobs.push((async()=>{
+    const im=await loadImage(img.src),w=img.clientWidth,h=img.clientHeight;
+    if(w&&w*S2<im.naturalWidth)img.src=resampleTo(im,w*S2,h*S2);
+  })());
+  doc.querySelectorAll('#sheet .slot.has').forEach(el=>swapBg(el,null,true));
+  doc.querySelectorAll('#sheet .hd.has').forEach(el=>swapBg(el,'cover'));
+  doc.querySelectorAll('#sheet .ob-box .bx').forEach(el=>{const o=objById(el.closest('.ob').dataset.o);if(o?.src)swapBg(el,o.fit||'cover')});
+  doc.querySelectorAll('#sheet .relrow img,#sheet .relcol img,#sheet .ob-img img').forEach(swapImg);
+  await Promise.all(jobs);
+  /* wait for the swapped pictures to decode before the capture starts */
+  await Promise.all([...doc.querySelectorAll('#sheet img')].map(i=>i.decode?.().catch(()=>{})));
+}
+
 /* export */
 $('#exp').onclick=async()=>{
   if(!FREE.includes(S.kind)&&!$('#genreIn').value.trim()){
@@ -888,10 +936,22 @@ $('#exp').onclick=async()=>{
   }
   if(!window.html2canvas){alert('이미지 도구를 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.');return}
   const btn=$('#exp');btn.textContent='만드는 중…';btn.disabled=true;
-  document.activeElement?.blur();sheet.classList.add('exporting');sheet.style.transform='none';
+  document.activeElement?.blur();sheet.classList.add('exporting');
   try{
     await document.fonts.ready;
-    const cv=await html2canvas(sheet,{scale:2,backgroundColor:null});
+    const W=sheet.offsetWidth,H=sheet.offsetHeight;
+    const cv=await html2canvas(sheet,{scale:EXPORT_SCALE,backgroundColor:null,scrollX:0,scrollY:0,windowWidth:W+40,windowHeight:H+40,
+      onclone:async doc=>{
+        /* capture the sheet on its own, unscaled, at the top-left of the copy, so the
+           phone layout, scrolling and the preview's zoom can't crop or shift it */
+        const cs=doc.getElementById('sheet');
+        doc.querySelector('.app').style.display='none';
+        doc.body.style.margin='0';doc.body.style.padding='0';doc.documentElement.style.padding='0';
+        doc.body.appendChild(cs);
+        cs.style.position='absolute';cs.style.left='0';cs.style.top='0';cs.style.transform='none';cs.style.boxShadow='none';cs.style.borderRadius='0';
+        doc.querySelectorAll('.modal').forEach(m=>m.remove());
+        await sharpenClone(doc);
+      }});
     const url=cv.toDataURL('image/png');
     const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
     const dl=await window.claude?.use?.('downloads').catch(()=>null);
